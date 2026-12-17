@@ -4,7 +4,8 @@
   "description": "Simple Task Tracker REST API (brownfield capstone baseline)",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=22.5.0"
