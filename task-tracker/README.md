@@ -23,7 +23,7 @@ npm start
 
 ## Current features
 - Create, view, edit and delete tasks
-- Task fields: title, description, status (To Do / In Progress / Done), priority (Low / Medium / High)
+- Task fields: title, description, status (TODO / IN_PROGRESS / DONE), priority (LOW / MEDIUM / HIGH)
 - Data persisted in a local SQLite file (`backend/db/tasks.db`)
 
 ## API
@@ -36,40 +36,41 @@ npm start
 | PUT    | /api/tasks/:id     | Update task    |
 | DELETE | /api/tasks/:id     | Delete task    |
 
-### GET /api/tasks (list)
+## GET /api/tasks
 
-Supports filtering, search, sorting, and pagination via query parameters.
+Lists tasks. Supports filtering, search, sorting, and optional pagination via query parameters.
 
-#### Query parameters
+### Query parameters
 
-- `status` (optional): Filter by status (`To Do`, `In Progress`, `Done`)
-- `priority` (optional): Filter by priority (`Low`, `Medium`, `High`)
+- `status` (optional): Filter by status (`TODO`, `IN_PROGRESS`, `DONE`)
+- `priority` (optional): Filter by priority (`LOW`, `MEDIUM`, `HIGH`)
 - `q` (optional): Case-insensitive search across task text fields (e.g., title/description)
-- `sortBy` (optional): Field to sort by (approved scope: `createdAt`, `updatedAt`, `title`, `status`, `priority`)
+- `sortBy` (optional): Field to sort by (allowlist: `id`, `created_at`, `updated_at`, `priority`, `status`)
 - `sortDir` (optional): Sort direction: `asc` or `desc`
-- `page` (optional): 1-based page number. When provided (with or without `pageSize`), the response is **paginated**
-- `pageSize` (optional): Items per page (default applies when paginating). **Max is 100**
+- `page` (optional): 1-based page number. **Only valid when provided together with `pageSize`.**
+- `pageSize` (optional): Items per page. **Only valid when provided together with `page`.** (Max is 100)
 
-#### Response shapes
+### Response shapes
 
-- **No query parameters**: returns a JSON array of tasks
-- **With pagination (`page` and/or `pageSize`)**: returns an envelope object:
+- **No pagination** (including filters/search/sort without pagination): returns a JSON array of tasks
+- **With pagination** (requires **both** `page` and `pageSize`): returns an envelope object:
   - `items`: array of tasks
-  - `page`: current page (number)
-  - `pageSize`: current page size (number)
-  - `total`: total matching tasks (number)
-  - `totalPages`: total pages (number)
+  - `meta`:
+    - `total`: total matching tasks (number)
+    - `page`: current page (number)
+    - `pageSize`: current page size (number)
+    - `totalPages`: total pages (number)
 
-#### Validation errors
+### Validation errors
 
 Invalid query parameters return HTTP **400** with:
 ```json
 { "error": "..." }
 ```
 
-#### Examples (AC1–AC6)
+### Examples
 
-**AC1: No query params (array response)**
+**Array response (no pagination)**
 ```
 GET /api/tasks
 ```
@@ -80,35 +81,35 @@ Response:
     "id": 1,
     "title": "Buy groceries",
     "description": "Milk and eggs",
-    "status": "To Do",
-    "priority": "Medium",
-    "createdAt": "2026-01-01T12:00:00.000Z",
-    "updatedAt": "2026-01-01T12:00:00.000Z"
+    "status": "TODO",
+    "priority": "MEDIUM",
+    "created_at": "2026-01-01T12:00:00.000Z",
+    "updated_at": "2026-01-01T12:00:00.000Z"
   }
 ]
 ```
 
-**AC2: Filter by status**
+**Filter by status**
 ```
-GET /api/tasks?status=Done
-```
-
-**AC3: Filter by priority**
-```
-GET /api/tasks?priority=High
+GET /api/tasks?status=DONE
 ```
 
-**AC4: Search by q**
+**Filter by priority**
+```
+GET /api/tasks?priority=HIGH
+```
+
+**Search by q**
 ```
 GET /api/tasks?q=grocer
 ```
 
-**AC5: Sorting**
+**Sorting**
 ```
-GET /api/tasks?sortBy=updatedAt&sortDir=desc
+GET /api/tasks?sortBy=updated_at&sortDir=desc
 ```
 
-**AC6: Pagination (envelope response)**
+**Pagination (envelope response)**
 ```
 GET /api/tasks?page=2&pageSize=10
 ```
@@ -120,17 +121,28 @@ Response:
       "id": 11,
       "title": "Example task",
       "description": "",
-      "status": "In Progress",
-      "priority": "Low",
-      "createdAt": "2026-01-01T12:00:00.000Z",
-      "updatedAt": "2026-01-02T09:30:00.000Z"
+      "status": "IN_PROGRESS",
+      "priority": "LOW",
+      "created_at": "2026-01-01T12:00:00.000Z",
+      "updated_at": "2026-01-02T09:30:00.000Z"
     }
   ],
-  "page": 2,
-  "pageSize": 10,
-  "total": 37,
-  "totalPages": 4
+  "meta": {
+    "total": 37,
+    "page": 2,
+    "pageSize": 10,
+    "totalPages": 4
+  }
 }
+```
+
+**400 example (validation error, only one of page/pageSize provided)**
+```
+GET /api/tasks?page=1
+```
+Response:
+```json
+{ "error": "page and pageSize must be provided together" }
 ```
 
 **400 example (validation error, pageSize max 100)**
