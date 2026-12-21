@@ -1,15 +1,33 @@
 const express = require('express');
 const db = require('../db');
+const { STATUSES, PRIORITIES, parseListQuery, buildListSql } = require('../queries/taskListQuery');
 
 const router = express.Router();
 
-const STATUSES = ['TODO', 'IN_PROGRESS', 'DONE'];
-const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH'];
-
-// List all tasks
+// List tasks (supports filtering, search, sorting and pagination - see README)
 router.get('/', (req, res) => {
-  const rows = db.prepare('SELECT * FROM tasks ORDER BY id DESC').all();
-  res.json(rows);
+  const parsed = parseListQuery(req.query);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+
+  // Backward-compatible default behavior (no supported query params): bare array, id DESC
+  if (!parsed.enhanced) {
+    const rows = db.prepare('SELECT * FROM tasks ORDER BY id DESC').all();
+    return res.json(rows);
+  }
+
+  const { countSql, listSql, whereParams, pageParams } = buildListSql(parsed);
+  const total = db.prepare(countSql).get(...whereParams).total;
+  const items = db.prepare(listSql).all(...whereParams, ...(pageParams || []));
+
+  if (!parsed.pagination) {
+    return res.json({ items, meta: { total } });
+  }
+
+  const { page, pageSize } = parsed.pagination;
+  return res.json({
+    items,
+    meta: { total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+  });
 });
 
 // Get one task
